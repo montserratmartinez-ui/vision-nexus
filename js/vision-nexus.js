@@ -22,6 +22,8 @@
     title.textContent = name;
     if (view === "otra" && otraEyebrow) otraEyebrow.textContent = label;
     document.title = `${name} · Saimon Vision`;
+    /* Aviso para módulos que necesitan la vista visible (mapas). */
+    window.dispatchEvent(new CustomEvent("vx:view", { detail: { view: pane.dataset.viewPane } }));
   }
 
   links.forEach(l => l.addEventListener("click", () => {

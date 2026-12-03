@@ -10,6 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <!-- Tokens de Nexus (fuente única de color, tipo y espacio) -->
 <link rel="stylesheet" href="css/tokens.css">
+<!-- Mapa: MapLibre (mismo motor y versión que Saimon Nexus) -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="css/vision-nexus.css">
 </head>
 <body>
@@ -87,11 +89,11 @@
       <button class="rail__link" type="button" data-view="alarmas" data-label="Alarmas" aria-label="Alarmas"><svg aria-hidden="true"><use href="#i-bell"/></svg><span class="rail__badge">25</span></button>
       <button class="rail__link" type="button" data-view="otra" data-label="Eventos" aria-label="Eventos"><svg aria-hidden="true"><use href="#i-bolt"/></svg></button>
       <button class="rail__link" type="button" data-view="cad" data-label="CAD" aria-label="CAD"><svg aria-hidden="true"><use href="#i-alert"/></svg></button>
-      <button class="rail__link" type="button" data-view="otra" data-label="Mapa" aria-label="Mapa"><svg aria-hidden="true"><use href="#i-map"/></svg></button>
+      <button class="rail__link" type="button" data-view="mapa" data-label="Mapa" aria-label="Mapa"><svg aria-hidden="true"><use href="#i-map"/></svg></button>
     </div>
     <div class="rail__group">
       <button class="rail__link" type="button" data-view="otra" data-label="Eventos LPR" aria-label="Eventos LPR"><svg aria-hidden="true"><use href="#i-plate"/></svg></button>
-      <button class="rail__link" type="button" data-view="otra" data-label="Mapa de placas" aria-label="Mapa de placas"><svg aria-hidden="true"><use href="#i-gate"/></svg></button>
+      <button class="rail__link" type="button" data-view="placas" data-label="Mapa de placas" aria-label="Mapa de placas"><svg aria-hidden="true"><use href="#i-gate"/></svg></button>
       <button class="rail__link" type="button" data-view="otra" data-label="Listas" aria-label="Listas"><svg aria-hidden="true"><use href="#i-list"/></svg></button>
     </div>
     <div class="rail__group">
@@ -533,12 +535,142 @@
     </div>
   </main>
 
+  <!-- ══════════════════════════════════════════════════════
+       VISTA · MAPA DE SITIO (cámaras por estado)
+       ══════════════════════════════════════════════════════ -->
+  <main class="view view--flush" data-view-pane="mapa" data-title="Mapa de sitio" hidden>
+    <div class="map-view">
+      <div class="panel map-toolbar">
+        <label class="search map-toolbar__search">
+          <svg aria-hidden="true"><use href="#i-search"/></svg>
+          <span class="sr-only">Buscar cámara por nombre o lugar</span>
+          <input type="search" placeholder="Buscar cámara por nombre o lugar">
+        </label>
+        <select class="select" aria-label="Grupo"><option>Grupo (todos)</option><option>Jalisco · Guadalajara</option><option>Jalisco · Zapopan</option><option>LPR</option></select>
+        <div class="chips" role="group" aria-label="Estado de cámara">
+          <button class="chip" type="button" aria-pressed="true">Todas <span class="chip__count">206</span></button>
+          <button class="chip" type="button" aria-pressed="false"><i class="dot" style="color:var(--accent-red)"></i>Con alarma <span class="chip__count">8</span></button>
+          <button class="chip" type="button" aria-pressed="false"><i class="dot" style="color:var(--accent-orange)"></i>Caídas <span class="chip__count">22</span></button>
+        </div>
+        <button class="btn btn--ghost btn--sm" type="button">Sin ubicar · 123</button>
+        <div class="seg map-toolbar__end" role="group" aria-label="Estilo del mapa" data-map-style-for="mapa">
+          <button class="seg__btn" type="button" aria-pressed="true" data-style="dark">Noche</button>
+          <button class="seg__btn" type="button" aria-pressed="false" data-style="day">Día</button>
+        </div>
+        <button class="icon-btn" type="button" aria-label="Actualizar"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+
+      <section class="panel map-stage" aria-label="Mapa de cámaras">
+        <div class="map-canvas" id="map-sitio"></div>
+        <div class="map-zoom" role="group" aria-label="Zoom">
+          <button type="button" data-zoom="in" data-map="mapa" aria-label="Acercar"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" data-zoom="out" data-map="mapa" aria-label="Alejar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></button>
+        </div>
+        <aside class="map-legend" aria-labelledby="legend-sitio">
+          <h3 class="eyebrow" id="legend-sitio">Estado de las cámaras</h3>
+          <ul class="legend-list">
+            <li><span class="legend-swatch" style="--c:16,185,129"></span>En línea<b>121</b></li>
+            <li><span class="legend-swatch" style="--c:239,68,68"></span>Con alarma<b>8</b></li>
+            <li><span class="legend-swatch" style="--c:245,158,11"></span>Caídas<b>22</b></li>
+            <li><span class="legend-swatch" style="--c:139,147,167"></span>Sin análisis<b>55</b></li>
+          </ul>
+          <p class="legend-note">Con alarma: sin atender, de la última media hora.</p>
+        </aside>
+      </section>
+
+      <aside class="panel map-side" aria-labelledby="sitio-list-title">
+        <header class="panel__head">
+          <h2 class="panel__title" id="sitio-list-title">En el mapa</h2>
+          <span class="status status--info">83</span>
+        </header>
+        <div class="panel__body panel__body--scroll map-side__list">
+          <ul class="place-list" id="sitio-list"></ul>
+        </div>
+        <section class="map-side__detail" aria-labelledby="sitio-sel-title">
+          <h3 class="eyebrow" id="sitio-sel-title">Cámara seleccionada</h3>
+          <div class="sel-card" id="sitio-sel">
+            <p class="panel__hint">Elige una cámara en el mapa o en la lista.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════
+       VISTA · MAPA DE PLACAS (lecturas LPR)
+       ══════════════════════════════════════════════════════ -->
+  <main class="view view--flush" data-view-pane="placas" data-title="Mapa de placas" hidden>
+    <div class="map-view map-view--lpr">
+      <div class="panel map-toolbar">
+        <label class="search map-toolbar__search plate-search">
+          <svg aria-hidden="true"><use href="#i-plate"/></svg>
+          <span class="sr-only">Buscar placa</span>
+          <input type="search" placeholder="Buscar placa · ej. JKL-482-A">
+        </label>
+        <select class="select" aria-label="Periodo"><option>Últimas 24 h</option><option>Últimos 7 días</option><option>Últimos 30 días</option></select>
+        <select class="select" aria-label="Cámara"><option>Cámara (todas)</option></select>
+        <select class="select" aria-label="Zona"><option>Zona (todas)</option><option>Zapopan</option><option>Guadalajara centro</option></select>
+        <button class="btn btn--ghost btn--sm" type="button">Más filtros</button>
+        <div class="seg map-toolbar__end" role="group" aria-label="Estilo del mapa" data-map-style-for="placas">
+          <button class="seg__btn" type="button" aria-pressed="true" data-style="dark">Noche</button>
+          <button class="seg__btn" type="button" aria-pressed="false" data-style="day">Día</button>
+        </div>
+        <button class="icon-btn" type="button" aria-label="Actualizar"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+
+      <section class="panel map-stage" aria-label="Mapa de lecturas de placas">
+        <div class="map-canvas" id="map-placas"></div>
+        <div class="map-zoom" role="group" aria-label="Zoom">
+          <button type="button" data-zoom="in" data-map="placas" aria-label="Acercar"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" data-zoom="out" data-map="placas" aria-label="Alejar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></button>
+        </div>
+        <aside class="map-legend" aria-labelledby="legend-placas">
+          <h3 class="eyebrow" id="legend-placas">Lecturas por cámara · 24 h</h3>
+          <table class="legend-table">
+            <thead><tr><th scope="col">Nivel</th><th scope="col">Lecturas</th><th scope="col">Cámaras</th></tr></thead>
+            <tbody>
+              <tr><td><span class="legend-swatch" style="--c:239,68,68"></span>Alta</td><td>2,410</td><td>1</td></tr>
+              <tr><td><span class="legend-swatch" style="--c:245,158,11"></span>Elevada</td><td>2,604</td><td>2</td></tr>
+              <tr><td><span class="legend-swatch" style="--c:16,185,129"></span>Normal</td><td>1,882</td><td>3</td></tr>
+              <tr><td><span class="legend-swatch" style="--c:45,104,248"></span>Baja</td><td>214</td><td>2</td></tr>
+              <tr><td><span class="legend-swatch" style="--c:139,147,167"></span>Sin lecturas</td><td>—</td><td>1</td></tr>
+            </tbody>
+          </table>
+          <p class="legend-note">Comparadas con las demás cámaras del periodo. 3 cámaras con lecturas no tienen ubicación.</p>
+        </aside>
+      </section>
+
+      <aside class="panel map-side" aria-labelledby="lpr-top-title">
+        <header class="panel__head">
+          <h2 class="panel__title" id="lpr-top-title">Cámaras con más lecturas</h2>
+          <button class="btn btn--ghost btn--sm panel__action" type="button">Exportar CSV</button>
+        </header>
+        <div class="panel__body panel__body--scroll map-side__list">
+          <ol class="rank-list" id="lpr-rank"></ol>
+        </div>
+        <section class="map-side__detail" aria-labelledby="lpr-sel-title">
+          <h3 class="eyebrow" id="lpr-sel-title">Cámara seleccionada</h3>
+          <div class="sel-card" id="lpr-sel"></div>
+        </section>
+      </aside>
+
+      <section class="panel reads" aria-labelledby="reads-title">
+        <header class="panel__head">
+          <h2 class="panel__title" id="reads-title">Últimas lecturas</h2>
+          <span class="live"><i class="live__pip" aria-hidden="true"></i>En vivo</span>
+          <span class="panel__hint panel__action">Clic en una lectura para centrar su cámara</span>
+        </header>
+        <div class="reads__strip" id="lpr-reads"></div>
+      </section>
+    </div>
+  </main>
+
   <!-- Pantallas no incluidas en la maqueta -->
   <main class="view" data-view-pane="otra" data-title="Sección" hidden>
     <section class="panel" style="max-width:36rem;margin:10vh auto;padding:var(--spacing-lg);text-align:center;gap:var(--spacing-sm)">
       <p class="eyebrow" id="otra-eyebrow">Sección</p>
       <h2 class="panel__title">Fuera de esta maqueta</h2>
-      <p class="panel__hint" style="font-size:var(--nx-text-sm)">Esta maqueta representa cinco pantallas de Vision: Resumen operativo, Video wall, Alarmas, CAD y Salud. El resto usaría los mismos componentes.</p>
+      <p class="panel__hint" style="font-size:var(--nx-text-sm)">Esta maqueta representa siete pantallas de Vision: Resumen operativo, Video wall, Alarmas, CAD, Mapa, Mapa de placas y Salud. El resto usaría los mismos componentes.</p>
       <button class="btn btn--primary" type="button" data-go="wall" style="justify-self:center;margin-top:var(--spacing-sm)">Volver al video wall</button>
     </section>
   </main>
@@ -546,6 +678,8 @@
 
 <p class="placeholder-note">Maqueta conceptual · Datos, folios y ubicaciones ilustrativos</p>
 
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="js/vision-nexus.js"></script>
+<script src="js/vision-maps.js"></script>
 </body>
 </html>

@@ -33,6 +33,11 @@ Cada una tiene su enlace directo:
 | Centro de alarmas | `index.html#alarmas` |
 | CAD | `index.html#cad` |
 | Salud | `index.html#salud` |
+| Mapa de sitio | `index.html#mapa` |
+| Mapa de placas (LPR) | `index.html#placas` |
+
+Los dos mapas usan MapLibre GL con teselas de OpenFreeMap, así que necesitan
+internet. Las cámaras, placas y ubicaciones son ficticias.
 
 El resto de las secciones de la barra muestra un aviso de «fuera de esta maqueta».
 El botón de sol cambia entre tema oscuro y claro.
@@ -50,12 +55,13 @@ El botón de sol cambia entre tema oscuro y claro.
 
 ```
 vision-nexus/
-├── index.html            Las cinco pantallas (HTML semántico)
+├── index.html            Las siete pantallas (HTML semántico)
 ├── css/
 │   ├── tokens.css        Tokens de Nexus: color, tipo, espacio. Se edita aquí primero
 │   └── vision-nexus.css  Shell (Grid) y componentes (Flexbox) de esta maqueta
 ├── js/
-│   └── vision-nexus.js   Cambio de vista, tema, filtros y selección de alarma
+│   ├── vision-nexus.js   Cambio de vista, tema, filtros y selección de alarma
+│   └── vision-maps.js    Mapa de sitio y mapa de placas (MapLibre)
 └── assets/               Logos, miniaturas y videos de demostración
 ```
 
